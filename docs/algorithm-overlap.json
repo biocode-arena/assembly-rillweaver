@@ -1,0 +1,672 @@
+{
+  "schema_version": "candidate-design-summary/1",
+  "artifact_sha256": "80f2b253d35c4e2d0ded13502218e677fb6e8786e22aeaa75039deb67ab18d3d",
+  "tool": "RillWeaver",
+  "category": "assembly",
+  "ontology": {
+    "file": "ontology_v1.yaml",
+    "version": 1,
+    "sha256": "cc7de9fb3df4aac505b71a81b85adb727e4bb2f43ff5465c80589dbb714a9305",
+    "status": "draft"
+  },
+  "reference": {
+    "id": "assembly_sota_v1",
+    "file": "reference/assembly_sota_v1.json",
+    "sha256": "42189a322d8ad0362f8791a2ff49db26e4512bad7ab8250839df1bedf5cc294e",
+    "tools": [
+      "metamdbg",
+      "metaflye",
+      "metaspades",
+      "myloasm",
+      "megahit"
+    ]
+  },
+  "anchors_checked": 145,
+  "analysis_model": "gpt-6.2-astra",
+  "model_effort": "high",
+  "extraction_sha256": "83e6312569a5c9f960bd062d271fd2f2363790bb016447976a52326bba4ce01e",
+  "mapping_sha256": "47e31dae0a287f2eec204974f250e57d5d6e230831583a8f74105f8fb336ddd3",
+  "method_similarity": {
+    "metamdbg": 0.3975535168195718,
+    "metaflye": 0.33163265306122447,
+    "metaspades": 0.5116279069767441,
+    "myloasm": 0.39200495816547876,
+    "megahit": 0.5072463768115941
+  },
+  "components": [
+    {
+      "slot": "read_error_handling",
+      "concept": "read_error_handling/kmer_based_correction/kmer_spectrum_correction/unlisted",
+      "mechanism": "The short-read branch substitutes a base when the resulting 21-mers gain enough count support over the original and competing bases, taking base quality into account.",
+      "evidence": [
+        {
+          "file": "spectrum.hpp",
+          "lines": [
+            145,
+            158
+          ],
+          "snippet": "seq[best_pos]=best_base; ++fixed; return true;"
+        },
+        {
+          "file": "spectrum.hpp",
+          "lines": [
+            123,
+            130
+          ],
+          "snippet": "scores[x]+=std::min(count,8); seen[x]+=(count>0);solid[x]+=(count>1);"
+        },
+        {
+          "file": "spectrum.hpp",
+          "lines": [
+            134,
+            142
+          ],
+          "snippet": "int gain=(scores[x]-original)*4+seen[x]+(3-q)*2;"
+        }
+      ]
+    },
+    {
+      "slot": "read_error_handling",
+      "concept": "read_error_handling/kmer_based_correction/solid_kmer_filtering/unlisted",
+      "mechanism": "Graph construction drops edges below an observation-count cutoff unless an observation comes from a carried path or an eligible low-depth short fragment.",
+      "evidence": [
+        {
+          "file": "graph.hpp",
+          "lines": [
+            109,
+            116
+          ],
+          "snippet": "u16 kind=rid>=raw_count?512:(par.adaptive && reads.reads[rid].quality<=10?256:0);"
+        },
+        {
+          "file": "graph.hpp",
+          "lines": [
+            141,
+            145
+          ],
+          "snippet": "if (v.count>=par.minimum || (v.gap&768)) {"
+        },
+        {
+          "file": "short.hpp",
+          "lines": [
+            198,
+            200
+          ],
+          "snippet": "par.minimum=2;par.adaptive=true;par.carry_weight=2;"
+        }
+      ]
+    },
+    {
+      "slot": "read_error_handling",
+      "concept": "read_error_handling/error_mode_avoidance/homopolymer_compression/unlisted",
+      "mechanism": "The long-read branch collapses runs of identical bases before graph construction and restores run lengths after contig paths have been found.",
+      "evidence": [
+        {
+          "file": "long.hpp",
+          "lines": [
+            145,
+            152
+          ],
+          "snippet": "compress_runs(raw,data.source_ids[t],seq,nullptr);"
+        },
+        {
+          "file": "long.hpp",
+          "lines": [
+            221,
+            228
+          ],
+          "snippet": "p[i].vote(l[d],quality.empty()?v.weight:quality[v.pos+d]);"
+        },
+        {
+          "file": "long.hpp",
+          "lines": [
+            245,
+            252
+          ],
+          "snippet": "expanded.append(n,s[a.pos+(a.rev?k-1-j:j)]);"
+        }
+      ]
+    },
+    {
+      "slot": "read_error_handling",
+      "concept": "read_error_handling/graph_based_correction/assembly_guided_read_correction/confident_contig_mapping",
+      "mechanism": "Before a larger-k long-read stage, collinear unique anchors on a preceding unitig delimit a read interval that can be replaced by the edit-compatible unitig sequence.",
+      "evidence": [
+        {
+          "file": "long.hpp",
+          "lines": [
+            274,
+            281
+          ],
+          "snippet": "else corrected=correct_paths(data.compressed,u);"
+        },
+        {
+          "file": "threading.hpp",
+          "lines": [
+            69,
+            84
+          ],
+          "snippet": "out+=gap; cursor=cur.read_pos; ++patches;"
+        }
+      ]
+    },
+    {
+      "slot": "graph_model",
+      "concept": "graph_model/de_bruijn_graph/iterative_multi_k_de_bruijn/unlisted",
+      "mechanism": "The assembler builds successive graphs at increasing base k-mer lengths and passes earlier unitig sequence into larger-k stages when the read-length schedule provides another stage.",
+      "evidence": [
+        {
+          "file": "short.hpp",
+          "lines": [
+            205,
+            213
+          ],
+          "snippet": "else if(typical>=75)stages={35,std::min(79,((typical-14)/2)*2+1)};"
+        },
+        {
+          "file": "long.hpp",
+          "lines": [
+            268,
+            277
+          ],
+          "snippet": "par.long_reads=true;par.k=33;par.w=13;par.minimum=2;par.tip=340;par.bubble=400;"
+        },
+        {
+          "file": "long.hpp",
+          "lines": [
+            274,
+            278
+          ],
+          "snippet": "par.k=k;par.w=k<200?31:43;"
+        },
+        {
+          "file": "long.hpp",
+          "lines": [
+            274,
+            281
+          ],
+          "snippet": "for(const auto& e:u)if(e.seq.size()>=size_t(k+par.w))corrected.add(e.seq);"
+        }
+      ]
+    },
+    {
+      "slot": "graph_simplification",
+      "concept": "graph_simplification/dead_end_and_bubble_removal/tip_removal/tip_deletion",
+      "mechanism": "The cleaner deletes a short dead-end unitig when its depth is low in absolute terms or relative to the strongest alternative, then recompacts the graph.",
+      "evidence": [
+        {
+          "file": "graph.hpp",
+          "lines": [
+            366,
+            368
+          ],
+          "snippet": "(e.depth<=2.2f || e.depth<alternative*0.65f);"
+        },
+        {
+          "file": "graph.hpp",
+          "lines": [
+            360,
+            368
+          ],
+          "snippet": "if (tip || bubble) { remove[i]=1; break; }"
+        },
+        {
+          "file": "graph.hpp",
+          "lines": [
+            377,
+            388
+          ],
+          "snippet": "u.resize(dst); u=recompact(u,k);"
+        }
+      ]
+    },
+    {
+      "slot": "graph_simplification",
+      "concept": "graph_simplification/dead_end_and_bubble_removal/bubble_removal/simple_bubble_merging",
+      "mechanism": "The cleaner compares short parallel branches and removes a losing branch when its depth meets the bubble-removal condition.",
+      "evidence": [
+        {
+          "file": "graph.hpp",
+          "lines": [
+            360,
+            368
+          ],
+          "snippet": "if (e.depth<=o.depth*0.8f || (e.depth<=2.2f && e.depth<=o.depth)) bubble=true;"
+        },
+        {
+          "file": "graph.hpp",
+          "lines": [
+            360,
+            368
+          ],
+          "snippet": "if (tip || bubble) { remove[i]=1; break; }"
+        },
+        {
+          "file": "graph.hpp",
+          "lines": [
+            377,
+            388
+          ],
+          "snippet": "u.resize(dst); u=recompact(u,k);"
+        }
+      ]
+    },
+    {
+      "slot": "graph_simplification",
+      "concept": "graph_simplification/coverage_guided_pruning/local_relative_coverage_pruning/edge_removal",
+      "mechanism": "The cleaner deletes a short two-sided branch when its depth is sufficiently low relative to competitors at both ends.",
+      "evidence": [
+        {
+          "file": "graph.hpp",
+          "lines": [
+            375,
+            379
+          ],
+          "snippet": "if (e.depth*3.8f<competing || (e.depth<2.1f && e.depth*2.1f<competing)) remove[i]=1;"
+        },
+        {
+          "file": "graph.hpp",
+          "lines": [
+            377,
+            388
+          ],
+          "snippet": "u.resize(dst); u=recompact(u,k);"
+        }
+      ]
+    },
+    {
+      "slot": "coverage_model",
+      "concept": "coverage_model/read_set_balancing/kmer_abundance_read_subsampling/unlisted",
+      "mechanism": "In quality-and-length order, the long-read branch discards molecules with a high fraction of already saturated sampled k-mers unless a local block remains underrepresented.",
+      "evidence": [
+        {
+          "file": "long.hpp",
+          "lines": [
+            106,
+            111
+          ],
+          "snippet": "score[i]=raw.reads[i].quality+1.8f*std::min(6.0f,std::log2(std::max(1.0f,raw.reads[i].len/700.0f)));"
+        },
+        {
+          "file": "long.hpp",
+          "lines": [
+            121,
+            130
+          ],
+          "snippet": "if (high>=3 && high>=fraction*x.size() && !low_block) continue;"
+        },
+        {
+          "file": "long.hpp",
+          "lines": [
+            128,
+            137
+          ],
+          "snippet": "raw.retain_sorted(data.source_ids);"
+        },
+        {
+          "file": "long.hpp",
+          "lines": [
+            120,
+            128
+          ],
+          "snippet": "if ((i&63)==63) { if (block_high<10) ++low_block; block_high=0; }"
+        },
+        {
+          "file": "long.hpp",
+          "lines": [
+            125,
+            130
+          ],
+          "snippet": "float fraction=std::clamp(.62f*std::pow(1.f-.64f*error,19.f),.22f,.50f);"
+        },
+        {
+          "file": "long.hpp",
+          "lines": [
+            128,
+            130
+          ],
+          "snippet": "for (u32 j:x) if (counts[j]<255) ++counts[j];"
+        }
+      ]
+    },
+    {
+      "slot": "coverage_model",
+      "concept": "coverage_model/abundance_adaptive_seeding/abundance_adaptive_kmer_selection/unlisted",
+      "mechanism": "A short read's median 21-mer count selects the weak-word cutoff for correction and determines whether its graph edges can survive a single observation.",
+      "evidence": [
+        {
+          "file": "spectrum.hpp",
+          "lines": [
+            151,
+            155
+          ],
+          "snippet": "bool change=false; int weak=median>=13?2:1;"
+        },
+        {
+          "file": "spectrum.hpp",
+          "lines": [
+            166,
+            171
+          ],
+          "snippet": "v.depth=median;out.emplace_back(std::move(v));"
+        },
+        {
+          "file": "spectrum.hpp",
+          "lines": [
+            204,
+            208
+          ],
+          "snippet": "clean.add(f.seq,f.depth);"
+        },
+        {
+          "file": "graph.hpp",
+          "lines": [
+            109,
+            116
+          ],
+          "snippet": "u16 kind=rid>=raw_count?512:(par.adaptive && reads.reads[rid].quality<=10?256:0);"
+        },
+        {
+          "file": "graph.hpp",
+          "lines": [
+            141,
+            145
+          ],
+          "snippet": "if (v.count>=par.minimum || (v.gap&768)) {"
+        }
+      ]
+    },
+    {
+      "slot": "repeat_and_path_resolution",
+      "concept": "repeat_and_path_resolution/path_selection/unitig_extraction/unlisted",
+      "mechanism": "The assembler spells initial unitigs by walking maximal nonbranching graph paths and then traversing the unused edges in cycles.",
+      "evidence": [
+        {
+          "file": "graph.hpp",
+          "lines": [
+            223,
+            242
+          ],
+          "snippet": "return degree(p)==1 && degree(p^1)==1;"
+        },
+        {
+          "file": "graph.hpp",
+          "lines": [
+            238,
+            242
+          ],
+          "snippet": "for (u32 i=0;i<edges.size();++i) if (!used[i]) walk(2*i);"
+        },
+        {
+          "file": "graph.hpp",
+          "lines": [
+            255,
+            263
+          ],
+          "snippet": "u32 n=u.seq.empty()?rep.gap+k:rep.gap;"
+        }
+      ]
+    },
+    {
+      "slot": "repeat_and_path_resolution",
+      "concept": "repeat_and_path_resolution/read_path_resolution/long_read_repeat_bridging/unlisted",
+      "mechanism": "Reads spanning oriented flanks vote for complete one-to-one traversals through a junction or repeat, and a supported assignment separates the paths and copies a central repeat as needed.",
+      "evidence": [
+        {
+          "file": "long.hpp",
+          "lines": [
+            283,
+            285
+          ],
+          "snippet": "span_repeats(u,par.k,corrected,original);"
+        },
+        {
+          "file": "finish_long.hpp",
+          "lines": [
+            78,
+            90
+          ],
+          "snippet": "if (degree<2 || degree>8 || graph.degree(b)!=u32(degree)) return;"
+        },
+        {
+          "file": "finish_long.hpp",
+          "lines": [
+            179,
+            187
+          ],
+          "snippet": "if (n<u32(min_support) || n<6*alt || used[best]) valid=false;"
+        },
+        {
+          "file": "finish_long.hpp",
+          "lines": [
+            193,
+            201
+          ],
+          "snippet": "replace_target(u,job.left[l],a);replace_source(u,job.right[match[l]],b);"
+        }
+      ]
+    },
+    {
+      "slot": "repeat_and_path_resolution",
+      "concept": "repeat_and_path_resolution/paired_read_resolution/paired_end_path_extension/unlisted",
+      "mechanism": "Short-read mates vote for junction continuations and can support a reciprocal extension between contigs with an exact terminal overlap.",
+      "evidence": [
+        {
+          "file": "short.hpp",
+          "lines": [
+            227,
+            230
+          ],
+          "snippet": "span_repeats(u,par.k,bank,original,3,&raw,&mates);"
+        },
+        {
+          "file": "finish_long.hpp",
+          "lines": [
+            166,
+            166
+          ],
+          "snippet": "if(paired_reads && pairs && !pairs->empty())paired_flank_votes(jobs,index,sk,w,*paired_reads,*pairs);"
+        },
+        {
+          "file": "short_finish.hpp",
+          "lines": [
+            140,
+            145
+          ],
+          "snippet": "int support=2*c.fragments+c.pairs;auto& old=partners[a];"
+        },
+        {
+          "file": "short_finish.hpp",
+          "lines": [
+            141,
+            145
+          ],
+          "snippet": "bool enough=c.fragments+c.pairs>=4 && (c.fragments || c.pairs>=5);"
+        },
+        {
+          "file": "short_finish.hpp",
+          "lines": [
+            149,
+            154
+          ],
+          "snippet": "ok[p]=b.to==p && a.votes>3*std::max(a.other,b.other);"
+        }
+      ]
+    },
+    {
+      "slot": "repeat_and_path_resolution",
+      "concept": "repeat_and_path_resolution/structure_detection/circular_contig_detection/unlisted",
+      "mechanism": "The graph walk recovers closed nonbranching cycles and removes the repeated terminal k-mer from their sequences.",
+      "evidence": [
+        {
+          "file": "graph.hpp",
+          "lines": [
+            238,
+            242
+          ],
+          "snippet": "for (u32 i=0;i<edges.size();++i) if (!used[i]) walk(2*i);"
+        },
+        {
+          "file": "graph.hpp",
+          "lines": [
+            339,
+            342
+          ],
+          "snippet": "u[i].seq.resize(u[i].seq.size()-k);"
+        }
+      ]
+    },
+    {
+      "slot": "strain_and_variant_handling",
+      "concept": "strain_and_variant_handling/variant_collapse/similar_contig_purging/sequence_identity_dereplication",
+      "mechanism": "A longest-first containment pass uses shared seeds to anchor a comparison and removes a contained sequence when the edits on both sides of the anchor stay within a bound.",
+      "evidence": [
+        {
+          "file": "containment.hpp",
+          "lines": [
+            64,
+            76
+          ],
+          "snippet": "if(left+right<=limit) {remove[id]=1;++removed;break;}"
+        }
+      ]
+    },
+    {
+      "slot": "consensus_and_polishing",
+      "concept": "consensus_and_polishing/read_pileup_consensus/pileup_majority_consensus/unlisted",
+      "mechanism": "Read overhangs vote on short-contig terminal bases, while anchored, banded alignments of long reads supply counts and quality-weighted votes for bases, indels and run lengths.",
+      "evidence": [
+        {
+          "file": "witness.hpp",
+          "lines": [
+            38,
+            51
+          ],
+          "snippet": "if (!support[best] || (!good[best] && support[best]<2) || (alt && support[best]<4*alt)) break;"
+        },
+        {
+          "file": "extension.hpp",
+          "lines": [
+            74,
+            85
+          ],
+          "snippet": "if(votes[best]<=4*alt || (votes[best]==1 && match[best]<46))break;"
+        },
+        {
+          "file": "pileup.hpp",
+          "lines": [
+            28,
+            53
+          ],
+          "snippet": "int band=std::min(limit,36),width=2*band+3;"
+        },
+        {
+          "file": "pileup.hpp",
+          "lines": [
+            195,
+            205
+          ],
+          "snippet": "if (j-i>=size_t(high?3:2) && (j-i)*100>=size_t((high?70:55)*depth)) {"
+        },
+        {
+          "file": "pileup.hpp",
+          "lines": [
+            220,
+            234
+          ],
+          "snippet": "if(col.allele[best]<(high?3:2) || col.weight[best]*100<(high?70:55)*weight)best=original;"
+        },
+        {
+          "file": "pileup.hpp",
+          "lines": [
+            221,
+            228
+          ],
+          "snippet": "if(col.allele[best]<(high?3:2) || col.weight[best]*100<(high?70:55)*weight)best=original;"
+        }
+      ]
+    }
+  ],
+  "unmapped": [
+    {
+      "slot": "sequence_overlap_detection",
+      "description": "The low-depth short-read branch indexes oriented read prefixes, skips frequent prefix keys and checks the full available overlap for exact agreement.",
+      "evidence": [
+        "rows.sequence_overlap_detection.evidence[4]",
+        "rows.sequence_overlap_detection.evidence[5]",
+        "rows.sequence_overlap_detection.evidence[6]",
+        "comment_code_mismatches[1].evidence[3]"
+      ],
+      "reason": "No method fits exact prefix-seeded verification with frequency-based candidate exclusion. The index is not an FM-index, and a single matching prefix does not constitute seed chaining."
+    },
+    {
+      "slot": "graph_model",
+      "description": "Within each stage, sparse graph vertices are k-mers selected by a minimum at either end of an internal hash window, and the complete observed substring between consecutive anchors contributes to edge identity.",
+      "evidence": [
+        "formulas[2].evidence[0]",
+        "rows.graph_model.evidence[1]",
+        "rows.graph_model.evidence[2]",
+        "rows.graph_model.evidence[4]"
+      ],
+      "reason": "The sparse family fits, but neither method describes this graph. Nodes are base k-mers rather than chains of minimizers, and the within-k-mer test differs from sampling the long k-mers that win minimizer windows. The short branch also uses uncompressed bases."
+    },
+    {
+      "slot": "graph_model",
+      "description": "An auxiliary exact-overlap graph yields seed sequences from reciprocal unambiguous chains of corrected low-depth short reads.",
+      "evidence": [
+        "rows.sequence_overlap_detection.evidence[2]",
+        "rows.sequence_overlap_detection.evidence[6]",
+        "rows.repeat_and_path_resolution.evidence[2]",
+        "rows.graph_model.evidence[5]"
+      ],
+      "reason": "The overlap-graph family fits, but reciprocal unambiguous extension alone establishes neither longest-overlap selection at each end nor string-graph transitive reduction."
+    },
+    {
+      "slot": "repeat_and_path_resolution",
+      "description": "Spanning molecules can join ends with observed intervening sequence, with long-read joins requiring reciprocal end choices, consistent placements and agreement on the insert or terminal overlap.",
+      "evidence": [
+        "rows.repeat_and_path_resolution.evidence[6]",
+        "rows.repeat_and_path_resolution.evidence[9]",
+        "distinctive_components[1].evidence[1]",
+        "distinctive_components[1].evidence[2]",
+        "distinctive_components[1].evidence[3]",
+        "rows.scaffolding.evidence[0]"
+      ],
+      "reason": "No method covers a sequence-filled end join that need not traverse an identified graph repeat. The resulting sequence is contiguous, so the scaffolding slot does not apply."
+    },
+    {
+      "slot": "repeat_and_path_resolution",
+      "description": "The assembler emits intervals from earlier unitigs, short-read overlap chains or corrected long molecules when those intervals are missing from the final graph-derived draft.",
+      "evidence": [
+        "distinctive_components[0].evidence[1]",
+        "distinctive_components[0].evidence[2]",
+        "distinctive_components[0].evidence[3]",
+        "distinctive_components[0].evidence[5]"
+      ],
+      "reason": "No path-selection method covers adding intervals absent from the final graph. Unitig extraction only spells paths present in that graph."
+    },
+    {
+      "slot": "strain_and_variant_handling",
+      "description": "The short-read branch breaks a contig between opposing local allele signals when neither a read nor a concordant mate pair supports the combination.",
+      "evidence": [
+        "rows.strain_and_variant_handling.evidence[0]",
+        "rows.strain_and_variant_handling.evidence[1]",
+        "rows.strain_and_variant_handling.evidence[2]",
+        "rows.strain_and_variant_handling.evidence[3]"
+      ],
+      "reason": "No variant-separation method covers a protective contig cut alone. The cut neither labels reads by haplotype nor reconstructs phased strain sequences."
+    },
+    {
+      "slot": "consensus_and_polishing",
+      "description": "Before alignment-based polishing, the long-read branch expands compressed contig bases using weighted run-length observations pooled by oriented k-mer context and offset.",
+      "evidence": [
+        "rows.consensus_and_polishing.evidence[4]",
+        "rows.consensus_and_polishing.evidence[5]",
+        "formulas[7].evidence[2]",
+        "formulas[7].evidence[3]"
+      ],
+      "reason": "No method describes context-pooled run-length reconstruction. The compressed path already contains base identities, and this first pass can recover lengths without a read-to-contig alignment pileup."
+    }
+  ],
+  "interpretation": "Algorithmic similarity and reference-relative distinctiveness only. Scores depend on the ontology version and the named reference library; they are not percentages, not evidence of code copying or of access to source code, and an unexplained component is not evidence of novelty. draft ontology, not reviewed by a domain expert"
+}

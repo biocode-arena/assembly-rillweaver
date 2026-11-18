@@ -52,3 +52,23 @@ bash assembly-rillweaver/tool/run.sh manifest.tsv contigs.fa 8
 ## Status
 
 The README usage check uses development data only.
+
+## Implementation
+
+The published implementation contains 4133 lines of code (C++). The builder used `codex-cli 0.169.0`.
+
+## How it works
+
+![Read the sample manifest. Correct and assemble reads. Extend short-read contigs. Build long-read graphs. Bridge and polish paths. Combine and write contigs](docs/flow.svg)
+
+The diagram follows the default command in the frozen source. [Source lines for each step](docs/flow.json).
+
+## Design compared with established tools
+
+![Method comparison for RillWeaver](docs/ontology.svg)
+
+The largest method-level similarity is **0.512** with metaspades, on a scale from 0 to 1. The matrix groups methods by algorithm step. The draft ontology covers 5 reference tools. [Design card](docs/design_card.md) · [Mapped components and evidence](docs/algorithm-overlap.json).
+
+## Code overlap
+
+**319 of 62,649 normalized source tokens (0.5%)** match at least one of 6 established packages. The matcher counts a token once when it occurs in a shared run of 40 tokens with at least eight distinct normalized symbols. Comments and whitespace are removed before matching. [Per-package measurements](docs/code-overlap.json).

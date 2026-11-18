@@ -1,0 +1,252 @@
+{
+  "schema_version": "toolrepo-flow/1",
+  "tool": "RillWeaver",
+  "category": "assembly",
+  "author": {
+    "model": "Codex (active authoring session)",
+    "date": "2026-11-18"
+  },
+  "inputs": [
+    {
+      "id": "reads",
+      "label": "Read manifest",
+      "format": "TSV",
+      "read": true
+    }
+  ],
+  "outputs": [
+    {
+      "id": "contigs",
+      "label": "Contigs",
+      "format": "FASTA"
+    }
+  ],
+  "stages": [
+    {
+      "id": "load",
+      "title": "Read the sample manifest",
+      "detail": "Find the read files and sequencing technology for each sample.",
+      "condition": null,
+      "reads": [
+        "reads"
+      ],
+      "drops": null,
+      "methods": [],
+      "evidence": [
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            66,
+            66
+          ],
+          "snippet": "auto samples=read_manifest(argv[1]);"
+        }
+      ]
+    },
+    {
+      "id": "short",
+      "title": "Correct and assemble reads",
+      "detail": "Remove duplicate templates, correct short reads and build paths from the corrected reads.",
+      "condition": "If short reads",
+      "reads": [],
+      "drops": null,
+      "methods": [
+        "read_error_handling/kmer_based_correction/kmer_spectrum_correction",
+        "read_error_handling/kmer_based_correction/solid_kmer_filtering"
+      ],
+      "evidence": [
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            15,
+            15
+          ],
+          "snippet": "deduplicate_templates(bank,mates);"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            19,
+            19
+          ],
+          "snippet": "Bank corrected=correct_short(bank,spectrum);"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            22,
+            22
+          ],
+          "snippet": "auto units=short_graph(corrected,par,bank,mates,backup);"
+        }
+      ]
+    },
+    {
+      "id": "extend",
+      "title": "Extend short-read contigs",
+      "detail": "Check paths against reads and mate pairs, grow their ends and join supported overlaps.",
+      "condition": "If short reads",
+      "reads": [],
+      "drops": null,
+      "methods": [],
+      "evidence": [
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            30,
+            30
+          ],
+          "snippet": "grow_short_ends(units,corrected,spectrum);"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            33,
+            33
+          ],
+          "snippet": "finish_short_overlaps(units,bank,mates,insert_range);"
+        }
+      ]
+    },
+    {
+      "id": "long",
+      "title": "Build long-read graphs",
+      "detail": "Normalize long reads and rebuild graph paths at k = 33, 141 and 501.",
+      "condition": "If long reads",
+      "reads": [],
+      "drops": null,
+      "methods": [
+        "graph_model/de_bruijn_graph/iterative_multi_k_de_bruijn"
+      ],
+      "evidence": [
+        {
+          "file": "long.hpp",
+          "lines": [
+            269,
+            269
+          ],
+          "snippet": "par.long_reads=true;par.k=33;"
+        },
+        {
+          "file": "long.hpp",
+          "lines": [
+            274,
+            274
+          ],
+          "snippet": "for(int k:{141,501})"
+        },
+        {
+          "file": "long.hpp",
+          "lines": [
+            281,
+            281
+          ],
+          "snippet": "u=graph(corrected,par,original);"
+        }
+      ]
+    },
+    {
+      "id": "polish",
+      "title": "Bridge and polish paths",
+      "detail": "Use long reads to bridge paths, validate contigs and polish their sequences.",
+      "condition": "If long reads",
+      "reads": [],
+      "drops": null,
+      "methods": [
+        "consensus_and_polishing/read_pileup_consensus/pileup_majority_consensus"
+      ],
+      "evidence": [
+        {
+          "file": "long.hpp",
+          "lines": [
+            285,
+            285
+          ],
+          "snippet": "bridge_long_paths(u,corrected,data.raw,data.source_ids);"
+        },
+        {
+          "file": "long.hpp",
+          "lines": [
+            289,
+            289
+          ],
+          "snippet": "validate_long(u,data.compressed);"
+        },
+        {
+          "file": "long.hpp",
+          "lines": [
+            290,
+            290
+          ],
+          "snippet": "polish_runs(data,u,par.k);"
+        }
+      ]
+    },
+    {
+      "id": "write",
+      "title": "Combine and write contigs",
+      "detail": "Combine available contigs, remove containment in mixed assemblies and write by decreasing length.",
+      "condition": null,
+      "reads": [],
+      "drops": null,
+      "methods": [
+        "strain_and_variant_handling/variant_collapse/similar_contig_purging"
+      ],
+      "evidence": [
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            70,
+            70
+          ],
+          "snippet": "if(units.empty())units=std::move(short_units);"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            32,
+            32
+          ],
+          "snippet": "drop_contained(units,false);"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            75,
+            75
+          ],
+          "snippet": "write_contigs(units,argv[2]);"
+        }
+      ]
+    }
+  ],
+  "loops": [],
+  "bypass": [],
+  "rows": [
+    [
+      "load"
+    ],
+    [
+      "short"
+    ],
+    [
+      "extend"
+    ],
+    [
+      "long"
+    ],
+    [
+      "polish"
+    ],
+    [
+      "write"
+    ]
+  ],
+  "source": {
+    "files": [
+      "assembler.cpp",
+      "long.hpp",
+      "run.sh"
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "flow_has_accent_key": false,
+  "flow_stage_count": 6,
+  "flow_stage_titles": [
+    "Read the sample manifest",
+    "Correct and assemble reads",
+    "Extend short-read contigs",
+    "Build long-read graphs",
+    "Bridge and polish paths",
+    "Combine and write contigs"
+  ],
+  "tool": "RillWeaver",
+  "category": "assembly",
+  "ontology_task": "assembly",
+  "feed_date": "2026-11-18",
+  "ontology_row_count": 39,
+  "tool_method_count": 16,
+  "ontology_outside_count": 2,
+  "ontology_alt": "RillWeaver is not ranked in assembly (no scored comparison). It uses 16 ontology methods; 2 are outside the reference library (2 published in field)."
+}

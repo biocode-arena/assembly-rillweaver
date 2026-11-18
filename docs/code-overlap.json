@@ -1,0 +1,60 @@
+{
+  "tokens": 62649,
+  "languages": {
+    "C++": 99.2,
+    "Python": 0.8
+  },
+  "any": 0.5,
+  "overlap": [
+    {
+      "package": "Flye",
+      "percent": 0.2,
+      "version": "2.9.6",
+      "matched_tokens": 132
+    },
+    {
+      "package": "SPAdes",
+      "percent": 0.2,
+      "version": "4.3.0",
+      "matched_tokens": 132
+    },
+    {
+      "package": "MEGAHIT",
+      "percent": 0.1,
+      "version": "1.2.9",
+      "matched_tokens": 51
+    },
+    {
+      "package": "metaMDBG",
+      "percent": 0.1,
+      "version": "1.4",
+      "matched_tokens": 40
+    },
+    {
+      "package": "hifiasm-meta",
+      "percent": 0.0,
+      "version": "hamtv0.3.5",
+      "matched_tokens": 0
+    },
+    {
+      "package": "myloasm",
+      "percent": 0.0,
+      "version": "0.6.0",
+      "matched_tokens": 0
+    }
+  ],
+  "tool": "RillWeaver",
+  "category": "assembly",
+  "artifact_sha256": "80f2b253d35c4e2d0ded13502218e677fb6e8786e22aeaa75039deb67ab18d3d",
+  "matched_tokens_any": 319,
+  "method": {
+    "k": 40,
+    "min_distinct": 8,
+    "noise_floor_median": 0.0,
+    "noise_floor_p95": 0.74,
+    "summary": "Share of a tool's source tokens, with names, numbers and strings normalized, inside a run of 40 tokens that also occurs in the source of an established tool of the same category, ignoring runs with fewer than 8 distinct symbols (tables, repetitive blocks).",
+    "tokenizer": "pygments 2.21.0"
+  },
+  "source_manifest_sha256": "d59e2d5bdbf8dc8a26b038b03551e55bc6c275fd2b3c5105ce39ea0070bb771b",
+  "unavailable": {}
+}
